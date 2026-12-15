@@ -1,0 +1,42 @@
+.TH <UPPER_CONFIG_NAME> 5 "<YYYY-MM-DD>" "<tool-name> <version>" "File Formats"
+.SH NAME
+<config-name> \- configuration file format for <tool-name>
+
+.SH SYNOPSIS
+.B <기본 설정 파일 경로 (예: $HOME/.<tool-name>/config.conf)>
+
+.SH DESCRIPTION
+.B <config-name>
+은(는)
+.BR <tool-name> (1)
+에서 사용하는 설정 파일의 구조와 속성을 정의한 파일입니다.
+
+.SH LOCATION
+기본 설정 파일의 위치는 다음과 같습니다:
+.nf
+  Directory: <기본 설정 디렉토리 경로>
+  File     : <기본 설정 파일 경로>
+.fi
+\fB\-\-config\fR \fIFILE\fR 옵션을 지원하는 경우 사용자 지정 경로의 설정 파일을 사용할 수 있습니다.
+
+.SH FORMAT
+설정 파일의 주요 필드(속성) 및 데이터 형식은 다음과 같습니다.
+
+.TP
+.B <field_name_1> (<type>)
+[필수/선택, 기본값] 첫 번째 설정 필드에 대한 설명과 허용 값 범위.
+.TP
+.B <field_name_2> (<type>)
+[필수/선택, 기본값] 두 번째 설정 필드에 대한 설명과 제약 사항.
+
+.SH EXAMPLE
+.nf
+<설정 파일 작성 예시 (JSON / YAML / INI / KEY=VALUE 등)>
+.fi
+.PP
+
+.SH SEE ALSO
+.BR <tool-name> (1)
+
+.SH AUTHOR
+Written by parkjunhong77 <parkjunhong77@gmail.com>.

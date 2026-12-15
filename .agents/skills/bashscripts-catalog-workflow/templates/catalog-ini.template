@@ -1,0 +1,4 @@
+[<xxx>]
+title={<xxx>.catalog 의 CATALOG_TITLE 값을 그대로 작성}
+description={<xxx>.catalog 의 CATALOG_DESC의 값을 그대로 작성}
+catalog_file=<xxx>.catalog
