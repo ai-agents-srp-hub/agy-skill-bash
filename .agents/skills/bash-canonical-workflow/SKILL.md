@@ -4,7 +4,7 @@ name: bash-canonical-workflow
 # 스킬의 기능(What)뿐 아니라 어떤 상황/사용자 발화에서 트리거되어야 하는지(When to trigger)를 능동적 키워드로 명시하십시오.
 description: >-
   Bash 스크립트의 정규화(Canonical) 검토, 디렉토리 구조 재편, 1:1 매핑, 표준 Unix 매뉴얼(man) 페이지 생성 및 README 작성을 수행합니다. "<directory>에 대해서 검토/판단해줘", "<directory>에 대해서 canonical 작업을 해줘", "<file>에 대해서 canonical 작업을 해줘" 요청 시 이 스킬을 활성화하십시오.
-version: 1.1.0
+version: 1.2.0
 author: parkjunhong77@gmail.com
 tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
 ---
@@ -12,7 +12,7 @@ tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
 # bash-canonical-workflow
 
 ## 1. 개요 (Summary)
-`shellscripts` 저장소 내 Bash 스크립트의 체계적인 품질 검토(3단계 분류), 독립 실행형 CLI 도구를 위한 표준 디렉토리 구조 재편(`<canonical-name>/`), 실행 스크립트와 Bash 자동완성(`.completion`) 간의 1:1 정규화, 표준 Unix 매뉴얼(`man`) 페이지 생성, 그리고 `scriptctl` 기반의 설치 문서화를 일관되게 수행하는 전문 워크플로우를 제공합니다.
+`shellscripts` 저장소 내 Bash 스크립트의 체계적인 품질 검토(3단계 분류), 독립 실행형 CLI 도구를 위한 표준 디렉토리 구조 재편(`<canonical-name>/`), 실행 스크립트와 Bash 자동완성(`.completion`) 간의 1:1 정규화, 표준 Unix 매뉴얼(`man`) 페이지 생성, 런타임 생성 자원 자가 정리(`--purge`) 지원 도구에 대한 `<canonical-name>.purge` 사이드카 매니페스트 생성, 그리고 `scriptctl` 기반의 설치 문서화를 일관되게 수행하는 전문 워크플로우를 제공합니다.
 
 ## 2. 사용 시점 (When to Use)
 - 특정 디렉토리 내 스크립트들의 기능 분석 및 3단계 분류를 요청할 때 (`"<directory>에 대해서 검토/판단해줘"`)
@@ -40,13 +40,19 @@ tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
      - **Section 5 (`man/man5/<canonical-name>.conf.5`)**: 전용 설정 파일 포맷 명세 (설정 파일을 사용하는 도구인 경우 선택적 추가)
      - **Section 7 (`man/man7/<canonical-name>-<topic>.7`)**: 보안 정책, 아키텍처, 개념 가이드 문서 (필요 시 선택적 추가)
      - **Section 8 (`man/man8/<canonical-name>.8`)**: 시스템 관리 전용 명령어 (해당 시 적용)
+7. **`--purge` 지원 도구 판별 및 `<canonical-name>.purge` 생성 원칙**:
+   - 실행 스크립트가 `--purge` 옵션을 제공하는지 확인할 때는 반드시 **정적 코드 파싱 분기(`case "$1" in` 등)와 실제 삭제 로직 확인** 및 **`<canonical-name> --help` 출력(읽기 전용)**을 교차 검증하십시오. (단순 `grep` 오탐 방지)
+   - **실실행 절대 금지**: 검증 과정에서 호스트의 실존 설정·인증키·캐시 파일이 삭제될 위험이 있으므로, **`<canonical-name> --purge`를 절대로 실제 실행하지 마십시오**.
+   - `--purge` 지원이 확인된 도구에 한해 Canonical 디렉토리에 `<canonical-name>.purge` 파일(`chmod 644`, 실행 권한 금지)을 생성하고, `PURGE_ARGS=--purge` 고정 및 따옴표 없는 순수 `KEY=VALUE` 단일 행 형식을 준수하십시오.
+   - `--purge`를 지원하지 않는 도구에는 빈 `.purge` 파일을 생성하지 마십시오.
 
 ## 4. 실행 워크플로우 (Execution Steps)
 
 ### A. Canonical 작업 검토 및 사전 분석 (`"<directory>에 대해서 검토/판단해줘"`)
 
 1. **검토 대상 선별 (기완료 대상 제외)**
-   - 하위 디렉토리 `<canonical-name>/` 내에 4대 표준 산출물인 실행 스크립트(`<canonical-name>`), 자동완성(`<canonical-name>.completion`), 매뉴얼 페이지(`man/man1/<canonical-name>.1`), `README.md`가 모두 완비된 대상은 이미 작업이 완료된 것으로 간주하여 검토 대상에서 제외하십시오. (기존 Canonical 디렉토리 중 `man/` 페이지만 누락된 항목이 있다면 매뉴얼 보완 대상으로 식별하여 보고하십시오.)
+   - 하위 디렉토리 `<canonical-name>/` 내에 4대 표준 산출물인 실행 스크립트(`<canonical-name>`), 자동완성(`<canonical-name>.completion`), 매뉴얼 페이지(`man/man1/<canonical-name>.1`), `README.md`가 모두 완비된 대상은 이미 작업이 완료된 것으로 간주하여 검토 대상에서 제외하십시오.
+   - 단, 기존 Canonical 디렉토리라도 `man/` 페이지가 누락되어 있거나, **도구가 `--purge` 옵션을 지원함에도 `<canonical-name>.purge` 파일이 누락된 경우**에는 보완 대상으로 식별하여 보고하십시오.
 
 2. **3단계 스크립트 분류 체계 및 근거 수립**
    - **유지 (개선 포함)**: 이후 'Canonical 작업' 대상 (독립 실행형 CLI 도구로서의 가치, 완성도, 실무 유용성이 있는 경우).
@@ -86,7 +92,13 @@ tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
    - 스크립트의 `@title`, `help`/`usage` 출력문, 지원 옵션 및 인자 파싱 로직, 핵심 특징을 추출하여 `./templates/man-page-template.1` 표준 양식(`.TH`, `.SH NAME`, `.SH SYNOPSIS`, `.SH DESCRIPTION`, `.SH KEY FEATURES`, `.SH OPTIONS`, `.SH EXAMPLES`, `.SH COMPLETION`, `.SH SEE ALSO`, `.SH AUTHOR`)에 맞추어 한국어로 상세히 작성하십시오.
    - 도구가 전용 설정 파일을 다루는 경우 `./templates/man-page-template.5` 양식을 기반으로 `man/man5/<canonical-name>.conf.5`를, 별도의 아키텍처/보안 가이드를 필요로 하는 경우 `./templates/man-page-template.7` 양식을 기반으로 `man/man7/<canonical-name>-<topic>.7`을 추가 생성하십시오.
 
-5. **개별 및 상위 `README.md` 작성 규격**
+5. **조건부 `<canonical-name>.purge` 파일 생성 (`./templates/purge.template` 참조)**
+   - 도구의 CLI 인자 파싱 로직과 `--help` 출력에서 `--purge` 옵션 제공이 교차 확인된 경우, `<directory>/<canonical-name>/<canonical-name>.purge` 파일을 생성하고 권한을 `chmod 644`로 설정하십시오.
+   - `PURGE_ARGS=--purge`를 고정 기재하고, `PURGE_SUMMARY=`에는 실제 `--purge` 구현 코드에서 삭제하는 자원(디렉토리·파일·설정 경로)만 1:1 대조하여 따옴표 없는 단일 행으로 작성하십시오.
+   - `--purge`를 지원하지 않는 도구에는 `.purge` 파일을 생성하지 마십시오.
+   - `--purge` 지원 도구의 경우 `.completion` 후보 목록, `man/man1/<canonical-name>.1`(`\-\-purge`), 개별 `README.md` 파라미터 명세에도 `--purge` 및 삭제 대상 자원 정보가 반영되어 있는지 함께 점검하십시오.
+
+6. **개별 및 상위 `README.md` 작성 규격**
    - **개별 `README.md` (`<directory>/<canonical-name>/README.md`)**: 도구 개요, `✨ 주요 특징`, `⚙️ 파라미터 명세`, `🚀 사용 예시`, `## 💻 설치 안내`(`scriptctl` 기반)를 한국어로 상세히 문서화하십시오.
    - **상위 `README.md` (`<directory>/README.md`)**: 디렉토리 개요, 제공 도구 목록(색인 테이블), 디렉토리 구조도(`man/` 포함), `## 🛠️ 공통 설치 안내`(`scriptctl` 기반)를 한국어로 작성하여 현행화하십시오.
 
@@ -119,7 +131,13 @@ tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
    - `<parent-dir>/<canonical-name>/man/man1/<canonical-name>.1` 파일을 생성하고, `./templates/man-page-template.1` 규격에 맞추어 도구의 개요, 주요 특징, 옵션 명세, 사용 예시, 자동완성 지원 여부를 작성하십시오.
    - 설정 파일이나 개념 문서화가 추가로 필요한 경우 `./references/what-is-man-file.md` 기준에 따라 `./templates/man-page-template.5`(`man5/*.5`) 및 `./templates/man-page-template.7`(`man7/*.7`)을 활용하여 매뉴얼 파일을 추가하십시오.
 
-5. **개별 `README.md` 작성 및 상위 문서 동기화**
+5. **조건부 `<canonical-name>.purge` 파일 생성 (`./templates/purge.template` 참조)**
+   - 도구의 CLI 인자 파싱 로직과 `--help` 출력에서 `--purge` 옵션 제공이 교차 확인된 경우, `<parent-dir>/<canonical-name>/<canonical-name>.purge` 파일을 생성하고 권한을 `chmod 644`로 설정하십시오.
+   - `PURGE_ARGS=--purge`를 고정 기재하고, `PURGE_SUMMARY=`에는 실제 `--purge` 구현 코드에서 삭제하는 자원(디렉토리·파일·설정 경로)만 1:1 대조하여 따옴표 없는 단일 행으로 작성하십시오.
+   - `--purge`를 지원하지 않는 도구에는 `.purge` 파일을 생성하지 마십시오.
+   - `--purge` 지원 도구의 경우 `.completion` 후보 목록, `man/man1/<canonical-name>.1`(`\-\-purge`), 개별 `README.md` 파라미터 명세에도 `--purge` 및 삭제 대상 자원 정보가 반영되어 있는지 함께 점검하십시오.
+
+6. **개별 `README.md` 작성 및 상위 문서 동기화**
    - `<parent-dir>/<canonical-name>/README.md` 파일을 생성하여 도구 개요, `✨ 주요 특징`, `⚙️ 파라미터 명세`, `🚀 사용 예시`, `## 💻 설치 안내`(`scriptctl` 기반)를 한국어로 상세히 문서화하십시오. (수동 심볼릭 링크 및 수동 source/복사 설정 섹션 배제, `scriptctl` 실행 시 `sudo` 사용 금지 준수)
    - 상위 디렉토리에 `README.md`가 이미 존재하는 경우, 해당 신규 도구 정보를 목록/색인 테이블에 반영하여 현행화하십시오.
 
@@ -155,6 +173,20 @@ tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
   - 강조 표기는 `\fB볼드 텍스트\fR`(또는 `.B`), `\fI이탤릭/변수\fR`(또는 `.I`) 매크로를 사용하십시오.
   - 코드 블록 및 사용 예시(`.SH EXAMPLES`)는 `.nf`(no-fill)와 `.fi`(fill) 사이에 배치하여 줄바꿈과 들여쓰기가 유지되도록 작성하십시오.
 
+### 5.5 `<canonical-name>.purge` 작성 표준 (조건부)
+`./templates/purge.template` 파일 내용을 기준으로 작성합니다.
+- **생성 조건**: 실행 스크립트가 `--purge` 옵션을 통한 런타임 생성 자원 자가 정리 기능을 실제로 제공하는 경우에만 생성합니다.
+- **파일 포맷**:
+  ```ini
+  PURGE_ARGS=--purge
+  PURGE_SUMMARY=<삭제되는 자원(파일, 설정)의 정보, 예) ~/.sshctl (configuration.conf, masterkey.pem, settings.json)>
+  ```
+- **세부 작성 규칙**:
+  - **따옴표 없는 순수 `KEY=VALUE` 단일 행** 형식을 엄격히 유지하십시오. (줄바꿈, 큰따옴표/작은따옴표 감싸기 금지)
+  - **`PURGE_ARGS=--purge` 고정**: 삭제 전 사용자 확인 프롬프트는 외부 호출 측(`sciectl`, `scriptctl` 등)이 `PURGE_SUMMARY`를 표시하여 담당하며, 도구의 `--purge` 단독 호출은 비대화형으로 동작하는 계약을 전제로 합니다.
+  - **코드 기반 사실 기재**: `PURGE_SUMMARY`의 경로·파일 목록은 추측하지 말고 실제 `--purge` 삭제 구현 코드에서 추출하여 1:1 일치시켜야 합니다.
+  - **파일 권한 및 보안**: 선언적 메타데이터이므로 실행 권한 없이 `chmod 644`로 배치하며, 외부 소비 측에서는 `source`/`eval`이 아닌 순수 `KEY=VALUE` 파서로 읽는 것을 전제로 합니다.
+
 ## 6. 검증 기준 (Verification)
 - 대상 디렉토리 내에 `<canonical-name>`, `<canonical-name>.completion`, `man/man1/<canonical-name>.1`, `README.md` **4대 표준 산출물**이 모두 존재하는지 확인하십시오.
 - 실행 파일에 실행 권한(`chmod +x`)이 올바르게 설정되어 있는지 확인하십시오.
@@ -162,9 +194,17 @@ tags: [bash, shellscripts, canonical, automation, cli-tool, scriptctl, man-page]
 - 생성된 `man` 페이지가 `man -l <canonical-name>/man/man1/<canonical-name>.1 >/dev/null` 실행 시 문법 오류 없이 정상 파싱되는지 검증하십시오.
 - `README.md` 내에 `sudo` 실행 안내 및 수동 심볼릭 링크/소싱/매뉴얼 복사 가이드가 일절 포함되지 않았는지 점검하십시오.
 - 스크립트 실행 시 `-h` 또는 `--help` 옵션을 통해 표준 Usage가 정상 출력되는지 확인하십시오.
+- `--purge` 옵션을 지원하는 도구인 경우:
+  - `<canonical-name>/<canonical-name>.purge` 파일이 존재하고 파일 권한이 `644`(비실행)인지 확인하십시오.
+  - 파일 내부에 `PURGE_ARGS=--purge`와 비어 있지 않은 `PURGE_SUMMARY=<삭제 대상 자원>`이 따옴표 없는 단일 행 `KEY=VALUE` 형식으로 작성되어 있는지 확인하십시오.
+  - `PURGE_SUMMARY`에 기재된 경로·파일 목록이 실제 `--purge` 코드의 삭제 대상과 일치하는지 확인하십시오.
+  - `.completion` 후보 목록, `man/man1/<canonical-name>.1`(`\-\-purge`), 개별 `README.md` 파라미터 명세에 `--purge` 설명이 누락 없이 반영되어 있는지 확인하십시오.
+- `--purge` 옵션을 지원하지 않는 도구인 경우 불필요한 `.purge` 파일이 생성되지 않았는지 확인하십시오.
 
 ## 7. 주의사항 (Gotchas)
 - **`mkdir` 디렉토리 충돌 에러**: 스크립트명과 디렉토리명이 같으므로 임시 파일명(`*.tmp`) 이동 단계를 건너뛰지 마십시오.
 - **`man` 페이지 내 하이픈(`-`) 이스케이프 누락**: roff 포맷에서 이스케이프되지 않은 `-`는 유니코드 하이픈(U+2010)으로 렌더링되어 터미널에서 명령어를 복사해 실행할 때 구문 에러를 일으킵니다. 모든 CLI 옵션과 플래그는 반드시 `\-`로 표기하십시오.
 - **`.sh` 라이브러리 보존**: 라이브러리/공통 모듈 역할을 하는 `.sh` 파일을 함부로 CLI 도구로 전환하거나 확장자를 제거하지 마십시오.
 - **상위 색인 동기화 누락**: 단일 파일 작업(C) 완료 후에도 상위 디렉토리에 `README.md`가 존재한다면 색인 테이블에 반드시 추가해야 합니다.
+- **검증 중 `--purge` 실실행 절대 금지**: `--purge` 지원 여부나 동작을 확인하기 위해 `<canonical-name> --purge`를 직접 실행하면 현재 호스트의 실존 설정·키·캐시 파일이 삭제될 수 있습니다. 반드시 정적 코드 분석과 `--help` 출력으로만 판별하십시오.
+- **`PURGE_SUMMARY` 추측 기재 및 따옴표·줄바꿈 혼입 금지**: `PURGE_SUMMARY`에는 실제 `--purge` 코드가 삭제하는 자원만 정확히 기재하고, 따옴표로 감싸거나 여러 줄로 분리하지 마십시오.

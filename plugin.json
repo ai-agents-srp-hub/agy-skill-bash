@@ -1,7 +1,7 @@
 {
   "name": "agy-skill-bash",
   "displayName": "Antigravity Bash Skill Pack",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Bash 스크립트 정규화(Canonical) 워크플로우, Unix man 페이지 생성 및 shellscripts 카탈로그 관리 스킬 세트입니다.",
   "author": {
     "name": "ai-agents-srp-hub"
