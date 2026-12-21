@@ -14,6 +14,10 @@
 └── <tool-name>/
     ├── <tool-name>
     ├── <tool-name>.completion
+    ├── <tool-name>.purge      # (--purge 지원 도구인 경우)
+    ├── man/
+    │   └── man1/
+    │       └── <tool-name>.1
     └── README.md
 ```
 
