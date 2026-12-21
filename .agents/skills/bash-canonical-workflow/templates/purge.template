@@ -1,0 +1,6 @@
+# <canonical-name> 런타임 생성 자원 자가 정리(--purge) 메타데이터
+# - 따옴표 없는 순수 KEY=VALUE 단일 행 형식을 유지하십시오.
+# - PURGE_ARGS는 '--purge'로 고정합니다 (확인 프롬프트는 호출 측 담당 / --purge 단독 비대화형 동작).
+# - PURGE_SUMMARY는 실제 --purge 구현 코드에서 삭제하는 자원 경로와 파일 목록을 정확히 기재합니다.
+PURGE_ARGS=--purge
+PURGE_SUMMARY=<삭제되는 자원(파일, 설정)의 정보, 예) ~/.sshctl (configuration.conf, masterkey.pem, settings.json)>
